@@ -836,7 +836,7 @@
     <!-- ============================================== -->
     <div id="tab-house" class="tab-content hidden space-y-6">
       <div id="houseLocked" class="bg-white p-6 rounded-2xl border border-slate-200/70 shadow-xs text-center text-sm text-slate-500">
-        <i class="fa-solid fa-lock text-slate-400 mr-1"></i> 접근 키를 입력하면 보여드려요.
+        <i class="fa-solid fa-spinner fa-spin text-slate-400 mr-1"></i> 불러오는 중이에요…
       </div>
     </div>
 
@@ -1042,7 +1042,19 @@
         showToast("데이터를 불러오지 못했습니다: " + err.message, 'error');
       } finally {
         if (refreshIcon) refreshIcon.classList.remove("fa-spin");
+        // 내 집 마련을 열지 못했으면 접근 키를 다시 넣을 수 있게 버튼을 보여줌
+        const houseLocked = document.getElementById("houseLocked");
+        if (houseLocked && !privateDataLoaded) {
+          houseLocked.innerHTML = `
+            <div><i class="fa-solid fa-lock text-slate-400 mr-1"></i> 내 집 마련을 열지 못했어요.</div>
+            <button type="button" onclick="retryHouseKey()" class="m-ghost mt-2">접근 키 다시 입력</button>`;
+        }
       }
+    }
+
+    async function retryHouseKey() {
+      await askApiKey("내 집 마련을 보려면 접근 키를 다시 입력해 주세요.");
+      loadData();
     }
 
     // 맥북 및 아이폰 캐시 완전 초기화 및 구글 시트 원본 동기화
