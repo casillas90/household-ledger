@@ -122,25 +122,6 @@ function mainSheet() {
   check('내집마련: 주식은 거부', r2.status === 'error' && sheet.values[1][0] === 100, r2);
 })();
 
-// 7-2. 주식 월말 기록: 이번 달 줄은 덮어쓰고, 없으면 새 줄 + 지난달 직접 적은 값 읽기
-(function() {
-  var now = new Date();
-  var y = now.getFullYear() + '년', m = (now.getMonth() + 1) + '월';
-  var stocks = makeSheet('주식', [['종목', '평가금액'], ['삼성', 1000], ['합계', 1500]]);
-  currentSS = makeSS([stocks]);
-  recordMonthlyStock();
-  var hist = currentSS.getSheetByName('주식 월말 기록');
-  check('주식 기록: 시트 새로 만들고 이번 달 줄 추가', hist && hist.values.length === 2 && hist.values[1][0] === y && hist.values[1][1] === m && hist.values[1][2] === 1500, hist && hist.values);
-  stocks.values[2][1] = 2000;
-  recordMonthlyStock();
-  check('주식 기록: 같은 달은 덮어씀', hist.values.length === 2 && hist.values[1][2] === 2000, hist.values);
-  hist.values.splice(1, 0, [2025, 11, '1,200,000']);
-  var h = getStockHistory(currentSS);
-  check('주식 기록 읽기: 숫자로 적은 지난달도 인식', h.length === 2 && h[0].year === '2025년' && h[0].month === '11월' && h[0].stock === 1200000, h);
-  check('주식 기록 없으면 빈 목록', getStockHistory(makeSS([stocks])).length === 0);
-  currentSS = null;
-})();
-
 // 8. 접근 키 & 응답 형식
 (function() {
   currentSS = makeSS([mainSheet()]);
@@ -148,7 +129,7 @@ function mainSheet() {
   var open = JSON.parse(doGet({ parameter: {} }).text);
   check('키 미설정: 열림', open.status === 'success' && open.accessMode === 'open', open.status);
   check('응답에 _loc/debug 없음', JSON.stringify(open).indexOf('_loc') === -1 && !open.debugSheets && !open.debugMainSheet);
-  check('scriptVersion v4.6', open.scriptVersion === 'v4.6', open.scriptVersion);
+  check('scriptVersion v3.9', open.scriptVersion === 'v3.9', open.scriptVersion);
   check('키 미설정이면 dataKey 미포함', open.dataKey === undefined, open.dataKey);
   check('다정 카드 데이터 미포함', open.dajeong === undefined && open.summary.length > 0 && open.summary[0].dajeongRemain === 100000, open.summary && open.summary[0]);
 

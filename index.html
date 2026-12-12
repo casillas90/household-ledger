@@ -24,7 +24,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <!-- Chart.js -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js"></script>
-  <script src="validation.js?v=4.6"></script>
+  <script src="validation.js?v=3.9"></script>
   <script>
     // 화면 테마: 기본은 라이트, 상단 버튼으로 다크를 고르면 이 기기에 기억
     (function () {
@@ -826,7 +826,7 @@
         <div class="relative h-[280px] w-full mt-4">
           <canvas id="savingsFlowChart"></canvas>
         </div>
-        <div class="m-sub mt-3">내 집 마련 저축합계 기준이에요. 지난달 금액은 월별 저축에서 매달 적금을 거꾸로 빼서 계산해요. 주식은 시트 '주식 월말 기록'의 그 달 마지막 날 금액(기록이 없는 달은 지금 값), 보증금·청약·파킹은 고정으로 봐요.</div>
+        <div class="m-sub mt-3">내 집 마련 저축합계 기준이에요. 지난달 금액은 월별 저축에서 매달 적금을 거꾸로 빼서 계산해요. 주식은 그 달 마지막으로 사이트를 연 날의 금액(이 기기에 저장, 기록이 없는 달은 지금 값), 보증금·청약·파킹은 고정으로 봐요.</div>
       </section>
 
     </div>
@@ -4104,16 +4104,32 @@
     /**
      * 모은 돈 흐름: 내 집 마련 저축합계(주식+보증금+청약+월별 저축+파킹)를 달마다 보여준다.
      * 월별 저축은 이번 달 값에서 첫 시트의 매달 적금을 거꾸로 빼서 지난달 값을 만든다.
-     * 주식은 시트 '주식 월말 기록'의 그 달 값(달 마지막 날 평가액), 기록이 없는 달은 지금 값. 보증금·청약·파킹은 고정.
+     * 주식은 그 달 마지막으로 사이트를 연 날의 금액(이 기기에 저장), 기록이 없는 달은 지금 값. 보증금·청약·파킹은 고정.
      */
+    const STORAGE_KEY_STOCK_MONTH_END = "household_stock_month_end";
+
+    function getStockMonthEnd() {
+      try { return JSON.parse(localStorage.getItem(STORAGE_KEY_STOCK_MONTH_END) || "{}"); } catch (e) { return {}; }
+    }
+
+    // 시트에서 받은 오늘 주식 금액을 이번 달 값으로 덮어씀 → 달이 끝나면 마지막으로 연 날 금액이 남음
+    function recordStockMonthEnd() {
+      const total = Math.round((rawData && rawData.stocks && rawData.stocks.total) || 0);
+      if (!total) return;
+      const now = new Date();
+      const map = getStockMonthEnd();
+      map[`${now.getFullYear()}년_${now.getMonth() + 1}월`] = total;
+      try { localStorage.setItem(STORAGE_KEY_STOCK_MONTH_END, JSON.stringify(map)); } catch (e) {}
+    }
+
     function renderSavingsFlowChart() {
       const canvas = document.getElementById("savingsFlowChart");
       if (!canvas) return;
       processStockFromRawData();
+      recordStockMonthEnd();
       const s = HOUSE_DATA.savings;
       const fixedNow = (s.deposit || 0) + (s.housingSubscription || 0) + (s.parkingAccount || 0);
-      const stockByMonth = {};
-      ((rawData && rawData.stockHistory) || []).forEach(h => { stockByMonth[`${h.year}_${h.month}`] = Number(h.stock) || 0; });
+      const stockByMonth = getStockMonthEnd();
       const stockOf = it => stockByMonth[`${it.year}_${it.month}`] || s.stock || 0;
 
       // 이번 달(데이터가 있는 가장 최근 월)까지만, 최근 12개월

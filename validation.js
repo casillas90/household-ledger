@@ -6,7 +6,7 @@
  * 브라우저에서는 window.LedgerValidation, 테스트에서는 globalThis.LedgerValidation 으로 사용.
  */
 (function (root) {
-  var EXPECTED_SCRIPT_VERSION = 'v4.6';
+  var EXPECTED_SCRIPT_VERSION = 'v3.9';
   var TOLERANCE = 10;           // 원 단위 반올림 오차 허용
   var RECENT_MONTHS = 3;        // 금액 계산식은 최근 N개월만 점검 (과거 달은 시트 기록 그대로 둠)
 
