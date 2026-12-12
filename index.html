@@ -817,7 +817,18 @@
     <!-- 3. 차트 & 통계 탭 -->
     <!-- ============================================== -->
     <div id="tab-charts" class="tab-content hidden space-y-6">
-      
+
+      <!-- 모은 돈 흐름 (내 집 마련 저축합계 기준) -->
+      <section class="m-card">
+        <div class="m-label">모은 돈 <span id="savingsFlowAsOf" class="m-sub font-semibold"></span></div>
+        <div id="savingsFlowTotal" class="m-hero-num mt-1">0원</div>
+        <div id="savingsFlowChange" class="m-sub mt-0.5"></div>
+        <div class="relative h-[280px] w-full mt-4">
+          <canvas id="savingsFlowChart"></canvas>
+        </div>
+        <div class="m-sub mt-3">내 집 마련 저축합계 기준이에요. 지난달 금액은 월별 저축에서 매달 적금을 거꾸로 빼서 계산하고, 주식은 지금 값, 보증금·청약·파킹은 고정으로 봐요.</div>
+      </section>
+
       <!-- 상단 추이 차트 -->
       <div class="bg-white p-5 sm:p-6 rounded-3xl border border-slate-200/70 shadow-sm">
         <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 mb-4">
@@ -896,6 +907,7 @@
 
     // Charts instances
     let trendChartInstance = null;
+    let savingsFlowChartInstance = null;
     let allocChartInstance = null;
     let typeChartInstance = null;
     let cardChartInstance = null;
@@ -4159,8 +4171,102 @@
     }
 
     function renderCharts() {
+      renderSavingsFlowChart();
       renderTrendChart();
       renderDoughnutCharts();
+    }
+
+    /**
+     * 모은 돈 흐름: 내 집 마련 저축합계(주식+보증금+청약+월별 저축+파킹)를 달마다 보여준다.
+     * 월별 저축은 이번 달 값에서 첫 시트의 매달 적금을 거꾸로 빼서 지난달 값을 만든다. 나머지는 지금 값 그대로.
+     */
+    function renderSavingsFlowChart() {
+      const canvas = document.getElementById("savingsFlowChart");
+      if (!canvas) return;
+      processStockFromRawData();
+      const s = HOUSE_DATA.savings;
+      const fixedNow = (s.stock || 0) + (s.deposit || 0) + (s.housingSubscription || 0) + (s.parkingAccount || 0);
+
+      // 이번 달(데이터가 있는 가장 최근 월)까지만, 최근 12개월
+      const latest = getLatestDataMonth();
+      const list = getValidSummaryList();
+      const endIdx = list.findIndex(it => it.year === latest.year && it.month === latest.month);
+      const months = list.slice(0, endIdx >= 0 ? endIdx + 1 : list.length);
+      const shown = months.slice(-12);
+
+      // 거꾸로 계산: 이번 달 월별 저축 → 지난달 = 이번 달 − 이번 달 적금
+      const monthly = new Array(months.length);
+      let running = s.monthlySavings || 0;
+      for (let i = months.length - 1; i >= 0; i--) {
+        monthly[i] = running;
+        running -= getMonthMetrics(months[i]).savings || 0;
+      }
+      const offset = months.length - shown.length;
+      const totals = shown.map((_, i) => fixedNow + monthly[offset + i]);
+      const deposits = shown.map(it => getMonthMetrics(it).savings || 0);
+      const labels = shown.map(it => `${it.year ? it.year.replace('20', '') + ' ' : ''}${it.month}`);
+
+      const nowTotal = totals[totals.length - 1] || 0;
+      document.getElementById("savingsFlowAsOf").innerText = `· ${latest.year.replace('년', '.')}${latest.month} 기준`;
+      document.getElementById("savingsFlowTotal").innerText = `${nowTotal.toLocaleString()}원`;
+      const diff = nowTotal - (totals[0] || 0);
+      document.getElementById("savingsFlowChange").innerText = totals.length > 1
+        ? `${labels[0]}보다 ${diff >= 0 ? '+' : '−'}${Math.abs(diff).toLocaleString()}원`
+        : '';
+
+      if (savingsFlowChartInstance) savingsFlowChartInstance.destroy();
+      savingsFlowChartInstance = new Chart(canvas.getContext("2d"), {
+        type: 'bar',
+        data: {
+          labels: labels,
+          datasets: [
+            {
+              type: 'line',
+              label: '모은 돈',
+              data: totals,
+              borderColor: cssVar('--m-blue'),
+              borderWidth: 3,
+              tension: 0.3,
+              fill: false,
+              pointBackgroundColor: cssVar('--m-blue'),
+              pointRadius: 3,
+              yAxisID: 'y'
+            },
+            {
+              type: 'bar',
+              label: '그 달 적금',
+              data: deposits,
+              backgroundColor: 'rgba(21, 179, 113, 0.7)',
+              borderRadius: 6,
+              barPercentage: 0.6,
+              yAxisID: 'y2'
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { position: 'top', labels: { boxWidth: 12, font: { family: 'Pretendard', size: 11, weight: 'bold' } } },
+            tooltip: { callbacks: { label: c => `${c.dataset.label}: ${c.parsed.y.toLocaleString()}원` } }
+          },
+          scales: {
+            x: { grid: { display: false }, ticks: { font: { family: 'Pretendard', size: 11 } } },
+            y: {
+              position: 'left',
+              grid: { color: cssVar('--m-line') },
+              ticks: { font: { family: 'Pretendard', size: 11 }, callback: v => (v / 10000).toLocaleString() + '만' }
+            },
+            y2: {
+              position: 'right',
+              beginAtZero: true,
+              grid: { display: false },
+              ticks: { font: { family: 'Pretendard', size: 11 }, callback: v => (v / 10000).toLocaleString() + '만' }
+            }
+          }
+        }
+      });
     }
 
     function renderTrendChart() {
