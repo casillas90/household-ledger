@@ -948,7 +948,14 @@
       if (!dataKeyHex) { privateDataError = "시트가 데이터 키를 보내지 않았어요"; return false; }
       if (!(window.crypto && crypto.subtle)) { privateDataError = "이 브라우저는 암호 풀기를 지원하지 않아요"; return false; }
       try {
-        const res = await fetch('private_data.enc.json', { cache: 'no-cache' });
+        // 맥에 있는 index.html 을 바로 열면(file://) 옆 파일을 못 읽으므로 GitHub 사이트의 같은 파일로 다시 받음
+        let res;
+        try {
+          res = await fetch('private_data.enc.json', { cache: 'no-cache' });
+          if (!res.ok) throw new Error(res.status);
+        } catch (e) {
+          res = await fetch('https://casillas90.github.io/household-ledger/private_data.enc.json', { cache: 'no-cache' });
+        }
         const enc = await res.json();
         const hexToBytes = (h) => new Uint8Array(h.match(/../g).map(b => parseInt(b, 16)));
         const key = await crypto.subtle.importKey('raw', hexToBytes(dataKeyHex), 'AES-CBC', false, ['decrypt']);
