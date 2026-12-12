@@ -13,7 +13,7 @@ function has(issues, level, text) { return issues.some(function(i) { return i.le
 
 function healthy() {
   return {
-    status: 'success', scriptVersion: 'v3.9', accessMode: 'key',
+    status: 'success', scriptVersion: 'v4.6', accessMode: 'key',
     summary: [
       { year: '2026년', month: '9월', salary: 3000000, totalCost: 1000000, salaryMinusCard: 2000000, dajeongRemain: 100000, remain: 2100000, savings: 1800000, pocketMoney: 100000, livingExpense: 150000, emergencyFund: 50000 },
       { year: '2026년', month: '10월', salary: 4000000, totalCost: 1800000, salaryMinusCard: 2200000, dajeongRemain: 300000, remain: 2500000, savings: 1800000, pocketMoney: 200000, livingExpense: 300000, emergencyFund: 200000 }

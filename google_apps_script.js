@@ -6,7 +6,7 @@
  * 가계부 대시보드에서 주식 자산이 실시간으로 자동 반영됩니다!
  */
 
-var SCRIPT_VERSION = "v3.9";
+var SCRIPT_VERSION = "v4.6";
 
 /**
  * 접근 키 확인
@@ -73,6 +73,7 @@ function doGet(e) {
       monthlyExpenses: monthlyExpensesData,
       seonjun: seonjunData,
       stocks: stockData,
+      stockHistory: getStockHistory(ss),
       houseSavings: houseSavingsData
     };
 
@@ -181,6 +182,67 @@ function findSheetByKeywords(ss, keywords, excludeKeywords) {
  * 주식 시트 데이터 추출 함수
  * '주식', '주식자산', '주식 현황' 시트를 찾아 종목별 내역과 총 평가금액을 반환합니다.
  */
+/**
+ * 주식 월말 기록: 매달 마지막 날의 주식 평가액을 '주식 월말 기록' 시트에 한 줄씩 남긴다 (년 / 월 / 주식).
+ * - recordMonthlyStock: 이번 달 줄을 오늘 평가액으로 덮어씀. 매일 밤 실행되므로 달이 끝나면 마지막 날 값이 남음.
+ * - setupStockRecordTrigger: Apps Script 편집기에서 한 번만 실행하면 매일 밤 11시 자동 실행이 걸림.
+ * - 지난달 값은 시트에 직접 적어 넣어도 됨.
+ */
+var STOCK_HISTORY_SHEET = '주식 월말 기록';
+
+function recordMonthlyStock() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var total = Math.round(getStockData(ss).total || 0);
+  if (!total) return;
+  var sheet = ss.getSheetByName(STOCK_HISTORY_SHEET);
+  if (!sheet) {
+    sheet = ss.insertSheet(STOCK_HISTORY_SHEET);
+    sheet.appendRow(['년', '월', '주식']);
+  }
+  var now = new Date();
+  var y = now.getFullYear() + '년';
+  var m = (now.getMonth() + 1) + '월';
+  var values = sheet.getDataRange().getValues();
+  for (var r = 1; r < values.length; r++) {
+    var row = stockHistoryRow_(values[r]);
+    if (row && row.year === y && row.month === m) {
+      sheet.getRange(r + 1, 3).setValue(total);
+      return;
+    }
+  }
+  sheet.appendRow([y, m, total]);
+}
+
+function setupStockRecordTrigger() {
+  var triggers = ScriptApp.getProjectTriggers();
+  for (var i = 0; i < triggers.length; i++) {
+    if (triggers[i].getHandlerFunction() === 'recordMonthlyStock') ScriptApp.deleteTrigger(triggers[i]);
+  }
+  ScriptApp.newTrigger('recordMonthlyStock').timeBased().everyDays(1).atHour(23).create();
+  recordMonthlyStock();
+}
+
+function getStockHistory(ss) {
+  var sheet = ss.getSheetByName(STOCK_HISTORY_SHEET);
+  if (!sheet) return [];
+  var values = sheet.getDataRange().getValues();
+  var result = [];
+  for (var r = 1; r < values.length; r++) {
+    var row = stockHistoryRow_(values[r]);
+    if (row) result.push(row);
+  }
+  return result;
+}
+
+// 한 줄을 { year: '2026년', month: '11월', stock } 으로 (2026 / 11 처럼 숫자로 적어도 인식)
+function stockHistoryRow_(row) {
+  var ym = String(row[0] || '').match(/(20\d{2})/);
+  var mm = String(row[1] || '').match(/(\d{1,2})/);
+  var stock = parseNumeric(row[2]);
+  if (!ym || !mm || !stock) return null;
+  return { year: ym[1] + '년', month: parseInt(mm[1], 10) + '월', stock: stock };
+}
+
 function getStockData(ss) {
   var sheet = ss.getSheetByName('주식') || 
               ss.getSheetByName('주식자산') || 
