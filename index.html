@@ -829,59 +829,6 @@
         <div class="m-sub mt-3">내 집 마련 저축합계 기준이에요. 지난달 금액은 월별 저축에서 매달 적금을 거꾸로 빼서 계산하고, 주식은 지금 값, 보증금·청약·파킹은 고정으로 봐요.</div>
       </section>
 
-      <!-- 상단 추이 차트 -->
-      <div class="bg-white p-5 sm:p-6 rounded-3xl border border-slate-200/70 shadow-sm">
-        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 mb-4">
-          <div>
-            <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
-              <i class="fa-solid fa-chart-line text-indigo-500"></i> 월별 수입과 지출
-            </h3>
-            <p class="text-xs text-slate-400 mt-0.5">급여, 선준 카드값, 남은 돈이 어떻게 바뀌었는지 보여드려요.</p>
-          </div>
-          <div class="flex items-center gap-2">
-            <button type="button" onclick="updateTrendChartRange(6)" id="btnRange6" class="px-3 py-1 rounded-xl text-xs font-bold bg-indigo-50 text-indigo-600 transition cursor-pointer">최근 6개월</button>
-            <button type="button" onclick="updateTrendChartRange(12)" id="btnRange12" class="px-3 py-1 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition cursor-pointer">최근 12개월</button>
-            <button type="button" onclick="updateTrendChartRange(999)" id="btnRangeAll" class="px-3 py-1 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition cursor-pointer">전체</button>
-          </div>
-        </div>
-        <div class="relative h-[320px] w-full">
-          <canvas id="trendChart"></canvas>
-        </div>
-      </div>
-
-      <!-- 하단 2분할 차트 (선준 카드 구분 비율 & 카드사별 비율) -->
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-        
-        <!-- 선준 카드 구분 (공통/개인/생활비) -->
-        <div class="bg-white p-5 sm:p-6 rounded-3xl border border-slate-200/70 shadow-sm flex flex-col justify-between">
-          <div class="flex justify-between items-center mb-4">
-            <div>
-              <h3 class="text-sm font-bold text-slate-900">어디에 썼을까요</h3>
-              <p class="text-[11px] text-slate-400 mt-0.5" id="chartTypeSub">현재 필터 기준</p>
-            </div>
-            <span class="text-xs bg-indigo-50 text-indigo-600 px-2 py-1 rounded-lg font-bold">지출 비중</span>
-          </div>
-          <div class="relative h-[240px] w-full flex items-center justify-center">
-            <canvas id="typeDoughnutChart"></canvas>
-          </div>
-        </div>
-
-        <!-- 선준 카드사별 지출 비율 -->
-        <div class="bg-white p-5 sm:p-6 rounded-3xl border border-slate-200/70 shadow-sm flex flex-col justify-between">
-          <div class="flex justify-between items-center mb-4">
-            <div>
-              <h3 class="text-sm font-bold text-slate-900">선준 카드사별 사용 비율</h3>
-              <p class="text-[11px] text-slate-400 mt-0.5" id="chartCardSub">하나 / 롯데 / 신한 / 기업 등</p>
-            </div>
-            <span class="text-xs bg-violet-50 text-violet-600 px-2 py-1 rounded-lg font-bold">카드사</span>
-          </div>
-          <div class="relative h-[240px] w-full flex items-center justify-center">
-            <canvas id="cardDoughnutChart"></canvas>
-          </div>
-        </div>
-
-      </div>
-
     </div>
 
     <!-- ============================================== -->
@@ -901,16 +848,12 @@
     let rawData = null;
     let selectedSummaryIndex = -1; // -1 means latest
     let dajeongSortDesc = true;
-    let trendRange = 6;
     let analyticsTarget = 'seonjun'; // 'seonjun' | 'dajeong' | 'both'
     let analyticsMonth = 'ALL';
 
     // Charts instances
-    let trendChartInstance = null;
     let savingsFlowChartInstance = null;
     let allocChartInstance = null;
-    let typeChartInstance = null;
-    let cardChartInstance = null;
     let topSpendingChartInstance = null;
 
     // ==========================================
@@ -4154,26 +4097,8 @@
         // ==========================================
     // 3. 차트 & 통계 렌더링 (Chart.js)
     // ==========================================
-    function updateTrendChartRange(range) {
-      trendRange = range;
-      const b6 = document.getElementById('btnRange6');
-      const b12 = document.getElementById('btnRange12');
-      const bAll = document.getElementById('btnRangeAll');
-      if (b6) b6.className = "px-3 py-1 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition cursor-pointer";
-      if (b12) b12.className = "px-3 py-1 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition cursor-pointer";
-      if (bAll) bAll.className = "px-3 py-1 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition cursor-pointer";
-
-      if (range === 6 && b6) b6.className = "px-3 py-1 rounded-xl text-xs font-bold bg-indigo-50 text-indigo-600 transition cursor-pointer";
-      if (range === 12 && b12) b12.className = "px-3 py-1 rounded-xl text-xs font-bold bg-indigo-50 text-indigo-600 transition cursor-pointer";
-      if (range === 999 && bAll) bAll.className = "px-3 py-1 rounded-xl text-xs font-bold bg-indigo-50 text-indigo-600 transition cursor-pointer";
-
-      renderTrendChart();
-    }
-
     function renderCharts() {
       renderSavingsFlowChart();
-      renderTrendChart();
-      renderDoughnutCharts();
     }
 
     /**
@@ -4267,219 +4192,6 @@
           }
         }
       });
-    }
-
-    function renderTrendChart() {
-      const list = getValidSummaryList();
-      if (list.length === 0) return;
-
-      let displayList = [...list];
-      if (trendRange < 900 && displayList.length > trendRange) {
-        displayList = displayList.slice(displayList.length - trendRange);
-      }
-
-      const labels = displayList.map(item => `${item.year ? item.year.replace('20', '') + ' ' : ''}${item.month}`);
-      const salaries = displayList.map(item => getMonthMetrics(item).salary);
-      const totalCosts = displayList.map(item => getMonthMetrics(item).totalCost);
-      const remainBalances = displayList.map(item => getMonthMetrics(item).remainBalance);
-
-      const canvas = document.getElementById("trendChart");
-      if (!canvas) return;
-      const ctx = canvas.getContext("2d");
-      if (trendChartInstance) {
-        trendChartInstance.destroy();
-      }
-
-      trendChartInstance = new Chart(ctx, {
-        type: 'bar',
-        data: {
-          labels: labels,
-          datasets: [
-            {
-              type: 'bar',
-              label: '총 급여 (수입)',
-              data: salaries,
-              backgroundColor: 'rgba(49, 130, 246, 0.85)',
-              borderRadius: 6,
-              barPercentage: 0.7,
-            },
-            {
-              type: 'bar',
-              label: '선준 카드값 (지출)',
-              data: totalCosts,
-              backgroundColor: 'rgba(240, 68, 82, 0.85)',
-              borderRadius: 6,
-              barPercentage: 0.7,
-            },
-            {
-              type: 'line',
-              label: '월 잔금 (배분자금)',
-              data: remainBalances,
-              borderColor: cssVar('--m-text'),
-              backgroundColor: 'rgba(25, 31, 40, 0.06)',
-              borderWidth: 3,
-              tension: 0.3,
-              fill: false,
-              pointBackgroundColor: cssVar('--m-text'),
-              pointRadius: 4,
-            }
-          ]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          interaction: {
-            mode: 'index',
-            intersect: false,
-          },
-          plugins: {
-            legend: {
-              position: 'top',
-              labels: {
-                boxWidth: 12,
-                font: { family: 'Pretendard', size: 11, weight: 'bold' }
-              }
-            },
-            tooltip: {
-              callbacks: {
-                label: function(context) {
-                  return `${context.dataset.label}: ${context.parsed.y.toLocaleString()}원`;
-                }
-              }
-            }
-          },
-          scales: {
-            x: {
-              grid: { display: false },
-              ticks: { font: { family: 'Pretendard', size: 11 } }
-            },
-            y: {
-              grid: { color: cssVar('--m-line') },
-              ticks: {
-                font: { family: 'Pretendard', size: 11 },
-                callback: function(val) {
-                  return (val / 10000).toLocaleString() + '만';
-                }
-              }
-            }
-          }
-        }
-      });
-    }
-
-    function renderDoughnutCharts() {
-      const allSeonjun = getAllSeonjunItems();
-      if (!allSeonjun || allSeonjun.length === 0) return;
-
-      const selectedMonth = document.getElementById("seonjunMonthFilter")?.value || "10월";
-      const filtered = allSeonjun.filter(it => selectedMonth === "ALL" || it.month === selectedMonth);
-
-      const subType = document.getElementById("chartTypeSub");
-      if (subType) subType.innerText = `${selectedMonth} 기준 데이터`;
-      const subCard = document.getElementById("chartCardSub");
-      if (subCard) subCard.innerText = `${selectedMonth} 기준 데이터`;
-
-      // 1. 구분별 (공통, 선준, 생활비)
-      const typeMap = {};
-      filtered.forEach(it => {
-        const key = it.type || '기타';
-        typeMap[key] = (typeMap[key] || 0) + (it.amount || 0);
-      });
-
-      const typeLabels = Object.keys(typeMap);
-      const typeData = Object.values(typeMap);
-      const typeColors = ['#3182f6', '#f18600', '#15b371', '#f04452', '#b0b8c1'];
-
-      const canvasType = document.getElementById("typeDoughnutChart");
-      if (canvasType) {
-        const ctxType = canvasType.getContext("2d");
-        if (typeChartInstance) typeChartInstance.destroy();
-
-        typeChartInstance = new Chart(ctxType, {
-          type: 'doughnut',
-          data: {
-            labels: typeLabels,
-            datasets: [{
-              data: typeData,
-              backgroundColor: typeColors.slice(0, typeLabels.length),
-              borderWidth: 2,
-              borderColor: cssVar('--m-card'),
-            }]
-          },
-          options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: {
-              legend: {
-                position: 'bottom',
-                labels: { font: { family: 'Pretendard', size: 11 }, boxWidth: 10 }
-              },
-              tooltip: {
-                callbacks: {
-                  label: function(ctx) {
-                    const val = ctx.parsed || 0;
-                    const total = ctx.dataset.data.reduce((a, b) => a + b, 0);
-                    const pct = total ? Math.round((val / total) * 100) : 0;
-                    return `${ctx.label}: ${val.toLocaleString()}원 (${pct}%)`;
-                  }
-                }
-              }
-            },
-            cutout: '65%'
-          }
-        });
-      }
-
-      // 2. 카드사별 (하나카드, 롯데카드 등)
-      const cardMap = {};
-      filtered.forEach(it => {
-        const key = it.card || '기타';
-        cardMap[key] = (cardMap[key] || 0) + (it.amount || 0);
-      });
-
-      const cardLabels = Object.keys(cardMap);
-      const cardData = Object.values(cardMap);
-      const cardColors = ['#3182f6', '#f04452', '#f18600', '#15b371', '#8b95a1'];
-
-      const canvasCard = document.getElementById("cardDoughnutChart");
-      if (canvasCard) {
-        const ctxCard = canvasCard.getContext("2d");
-        if (cardChartInstance) cardChartInstance.destroy();
-
-        cardChartInstance = new Chart(ctxCard, {
-          type: 'doughnut',
-          data: {
-            labels: cardLabels,
-            datasets: [{
-              data: cardData,
-              backgroundColor: cardColors.slice(0, cardLabels.length),
-              borderWidth: 2,
-              borderColor: cssVar('--m-card'),
-            }]
-          },
-          options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: {
-              legend: {
-                position: 'bottom',
-                labels: { font: { family: 'Pretendard', size: 11 }, boxWidth: 10 }
-              },
-              tooltip: {
-                callbacks: {
-                  label: function(ctx) {
-                    const val = ctx.parsed || 0;
-                    const total = ctx.dataset.data.reduce((a, b) => a + b, 0);
-                    const pct = total ? Math.round((val / total) * 100) : 0;
-                    return `${ctx.label}: ${val.toLocaleString()}원 (${pct}%)`;
-                  }
-                }
-              }
-            },
-            cutout: '65%'
-          }
-        });
-      }
     }
 
     // ==========================================
