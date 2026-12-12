@@ -158,6 +158,9 @@
     .m-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 4px; }
     .m-title { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; color: var(--m-text); }
     .m-caption { font-size: 12px; color: var(--m-faint); margin-top: 2px; }
+    /* 서우네집 홈으로 돌아가기 */
+    .m-home-back { display: inline-flex; align-items: center; min-height: 36px; margin: -6px 0 2px; font-size: 15px; font-weight: 600; color: var(--m-grey700); text-decoration: none; }
+    .m-home-back:active { opacity: 0.6; }
     .m-icon-btn { width: 40px; height: 40px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center;
       color: var(--m-sub); background: transparent; transition: background .15s; cursor: pointer; }
     .m-icon-btn:hover { background: #e9ebee; }
@@ -371,8 +374,9 @@
     <!-- 헤더 -->
     <header class="m-header">
       <div class="min-w-0">
+        <a class="m-home-back" href="https://casillas90.github.io/seowoo-home/">‹ 서우네집</a>
         <h1 class="m-title">가계부</h1>
-        <p class="m-caption">다정 &amp; 선준 · <span id="lastUpdated">-</span> 동기화 · v4.5</p>
+        <p class="m-caption">다정 &amp; 선준 · <span id="lastUpdated">-</span> 동기화 · v4.6</p>
       </div>
       <div class="flex items-center gap-0.5 shrink-0">
         <button id="btnRefresh" onclick="loadData()" class="m-icon-btn" title="새로고침" aria-label="새로고침">
